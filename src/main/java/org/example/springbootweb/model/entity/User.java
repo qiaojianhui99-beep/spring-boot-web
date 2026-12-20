@@ -20,7 +20,7 @@ public class User implements Serializable {
      * @JsonSerialize 把 Long 转成字符串返回，避免前端 JS 大数精度丢失
      */
     @JsonSerialize(using = ToStringSerializer.class)
-    @Id(keyType = KeyType.Generator, value = "snowflake")
+    @Id(keyType = KeyType.Generator, value = "snowFlakeId")
     private Long id;
 
     /** 登录账号，唯一 */
