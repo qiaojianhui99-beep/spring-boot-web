@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: spring-boot-web
+  datasource:
+    url: jdbc:mysql://localhost:3306/springboot_web?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: "123456"
+    driver-class-name: com.mysql.cj.jdbc.Driver
+
+# MyBatis-Flex
+mybatis-flex:
+  configuration:
+    # 控制台打印实际执行的 SQL，学习阶段强烈建议开着
+    log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+    # 数据库下划线列名 user_name 自动映射到 Java 驼峰属性 userName
+    map-underscore-to-camel-case: true
+
+server:
+  port: 8123
+  servlet:
+    context-path: /api
+
+# springdoc-openapi
+springdoc:
+  group-configs:
+    - group: 'default'
+      packages-to-scan: org.example.springbootweb.controller
+# knife4j
+knife4j:
+  enable: true
+  setting:
+    language: zh_cn
