@@ -1,9 +1,12 @@
 package org.example.springbootweb.controller;
 
 import jakarta.annotation.Resource;
+import jakarta.servlet.http.HttpServletRequest;
 import org.example.springbootweb.common.BaseResponse;
 import org.example.springbootweb.common.ResultUtils;
+import org.example.springbootweb.model.dto.auth.UserLoginRequest;
 import org.example.springbootweb.model.dto.auth.UserRegisterRequest;
+import org.example.springbootweb.model.vo.LoginUserVO;
 import org.example.springbootweb.service.AuthService;
 import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -29,4 +32,18 @@ public class AuthController {
         long userId = authService.userRegister(registerRequest);
         return ResultUtils.success(userId);
     }
+
+    /**
+     * 用户登录
+     *
+     * @param loginRequest 册请求（userAccount / userPassword）
+     * @return 新用户 id
+     */
+    @PostMapping("/login")
+    public BaseResponse<LoginUserVO> userLogin(@Validated @RequestBody UserLoginRequest loginRequest, HttpServletRequest request) {
+        LoginUserVO userVO = authService.userLogin(loginRequest, request);
+        return ResultUtils.success(userVO);
+    }
+
+
 }

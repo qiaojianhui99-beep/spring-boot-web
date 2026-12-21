@@ -1,5 +1,6 @@
 package org.example.springbootweb.service.impl;
 
+import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.util.StrUtil;
 import cn.hutool.crypto.digest.BCrypt;
 import com.mybatisflex.core.query.QueryWrapper;
@@ -20,6 +21,8 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 import java.util.regex.Pattern;
+
+import static org.example.springbootweb.constant.UserConstant.USER_LOGIN_STATE;
 
 @Slf4j
 @Service
@@ -114,26 +117,40 @@ public class AuthServiceImpl implements AuthService {
         if (StrUtil.hasBlank(userAccount, userPassword)) {
             throw new BusinessException(ErrorCode.PARAMS_ERROR, "参数为空");
         }
-        if (userAccount.length() < MIN_ACCOUNT_LENGTH || userAccount.length() > MAX_ACCOUNT_LENGTH) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户账号长度需在 %d ~ %d 之间".formatted(MIN_ACCOUNT_LENGTH, MAX_ACCOUNT_LENGTH));
-        }
-        if (userPassword.length() < MIN_PASSWORD_LENGTH) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户密码过短");
-        }
-        if (userPassword.getBytes(StandardCharsets.UTF_8).length > MAX_PASSWORD_BYTES) {
-            throw new BusinessException(ErrorCode.PARAMS_ERROR, "用户密码过长");
+
+        QueryWrapper queryWrapper = QueryWrapper.create().where(UserTableDef.USER.USER_ACCOUNT.eq(userAccount));
+        User user = userMapper.selectOneByQuery(queryWrapper);
+
+        if(user == null || StrUtil.isBlank(user.getUserPassword())
+                || !BCrypt.checkpw(userPassword, user.getUserPassword())){
+            throw new BusinessException(ErrorCode.AUTH_FAILED, "用户不存在或密码错误");
         }
 
-        return null;
+        LoginUserVO loginUserVO = new LoginUserVO();
+        BeanUtil.copyProperties(user, loginUserVO);
+
+        log.info("用户登录成功, userId={}, userAccount={}", user.getId(), userAccount);
+
+        request.getSession().setAttribute(USER_LOGIN_STATE, loginUserVO);
+
+        return loginUserVO;
     }
 
     @Override
     public LoginUserVO getLoginUser(HttpServletRequest request) {
-        return null;
+        Object attribute = request.getSession().getAttribute(USER_LOGIN_STATE);
+        if(attribute == null){
+            throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR, "未登录");
+        }
+        return (LoginUserVO) attribute;
     }
 
     @Override
     public boolean userLogout(HttpServletRequest request) {
-        return false;
+        if(request.getSession().getAttribute(USER_LOGIN_STATE) == null){
+            throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR, "未登录");
+        }
+        request.getSession().removeAttribute(USER_LOGIN_STATE);
+        return true;
     }
 }
