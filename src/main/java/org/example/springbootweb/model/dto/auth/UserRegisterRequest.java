@@ -28,7 +28,7 @@ public class UserRegisterRequest implements Serializable {
      */
     @Schema(description = "密码，至少 8 位", example = "12345678")
     @NotBlank(message = "密码不能为空")
-    @Size(min = 8, max = 72, message = "密码长度需在 8 ~ 72 位之间")
+    @Size(min = 8,  message = "密码长度需大于等于 8 位之间")
     private String userPassword;
 
     /**
