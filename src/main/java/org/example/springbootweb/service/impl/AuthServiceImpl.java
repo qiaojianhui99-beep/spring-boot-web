@@ -6,6 +6,7 @@ import cn.hutool.crypto.digest.BCrypt;
 import com.mybatisflex.core.query.QueryWrapper;
 import jakarta.annotation.Resource;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpSession;
 import lombok.extern.slf4j.Slf4j;
 import org.example.springbootweb.exception.BusinessException;
 import org.example.springbootweb.exception.ErrorCode;
@@ -16,6 +17,7 @@ import org.example.springbootweb.model.entity.User;
 import org.example.springbootweb.model.entity.table.UserTableDef;
 import org.example.springbootweb.model.vo.LoginUserVO;
 import org.example.springbootweb.service.AuthService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.stereotype.Service;
 
@@ -56,6 +58,8 @@ public class AuthServiceImpl implements AuthService {
 
     @Resource
     private UserMapper userMapper;
+    @Autowired
+    private UserServiceImpl userServiceImpl;
 
     @Override
     public long userRegister(UserRegisterRequest registerRequest) {
@@ -121,8 +125,8 @@ public class AuthServiceImpl implements AuthService {
         QueryWrapper queryWrapper = QueryWrapper.create().where(UserTableDef.USER.USER_ACCOUNT.eq(userAccount));
         User user = userMapper.selectOneByQuery(queryWrapper);
 
-        if(user == null || StrUtil.isBlank(user.getUserPassword())
-                || !BCrypt.checkpw(userPassword, user.getUserPassword())){
+        if (user == null || StrUtil.isBlank(user.getUserPassword())
+                || !BCrypt.checkpw(userPassword, user.getUserPassword())) {
             throw new BusinessException(ErrorCode.AUTH_FAILED, "用户不存在或密码错误");
         }
 
@@ -131,7 +135,7 @@ public class AuthServiceImpl implements AuthService {
 
         log.info("用户登录成功, userId={}, userAccount={}", user.getId(), userAccount);
 
-        request.getSession().setAttribute(USER_LOGIN_STATE, loginUserVO);
+        request.getSession().setAttribute(USER_LOGIN_STATE, user.getId());
 
         return loginUserVO;
     }
@@ -139,18 +143,29 @@ public class AuthServiceImpl implements AuthService {
     @Override
     public LoginUserVO getLoginUser(HttpServletRequest request) {
         Object attribute = request.getSession().getAttribute(USER_LOGIN_STATE);
-        if(attribute == null){
+        if (attribute == null) {
             throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR, "未登录");
         }
-        return (LoginUserVO) attribute;
+        Long userId = (Long) attribute;
+        User user = userMapper.selectOneById(userId);
+        if (user == null) {
+            request.getSession().removeAttribute(USER_LOGIN_STATE);
+            throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR, "未登录");
+        }
+        LoginUserVO loginUserVO = new LoginUserVO();
+        BeanUtil.copyProperties(user, loginUserVO);
+        return loginUserVO;
     }
 
     @Override
     public boolean userLogout(HttpServletRequest request) {
-        if(request.getSession().getAttribute(USER_LOGIN_STATE) == null){
+        HttpSession session = request.getSession(false);
+
+        if (session == null || session.getAttribute(USER_LOGIN_STATE) == null) {
             throw new BusinessException(ErrorCode.NOT_LOGIN_ERROR, "未登录");
         }
-        request.getSession().removeAttribute(USER_LOGIN_STATE);
+
+        session.removeAttribute(USER_LOGIN_STATE);
         return true;
     }
 }
